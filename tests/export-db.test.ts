@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
+import type { RawRow, Report } from '../src/lib/types';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import Papa from 'papaparse';
@@ -12,9 +13,16 @@ const files = existsSync(dir) ? readdirSync(dir) : [];
 const dailyName = files.find((f) => /Page_Activity/i.test(f))!;
 const postsName = files.find((f) => /Content_Publish/i.test(f))!;
 
+// Your exports aren't committed, so in CI these tests skip. Files are read in beforeAll,
+// because a skipped suite's body still runs while tests are being collected.
 describe.skipIf(!dailyName || !postsName)('export and storage', () => {
-  const { rawDaily, rawPosts } = readExports(readFileSync(join(dir, dailyName), 'utf8'), dailyName, readFileSync(join(dir, postsName), 'utf8'), postsName);
-  const report = buildReport(rawDaily, rawPosts, [dailyName, postsName]);
+  let rawDaily: RawRow[];
+  let rawPosts: RawRow[];
+  let report: Report;
+  beforeAll(() => {
+    ({ rawDaily, rawPosts } = readExports(readFileSync(join(dir, dailyName), 'utf8'), dailyName, readFileSync(join(dir, postsName), 'utf8'), postsName));
+    report = buildReport(rawDaily, rawPosts, [dailyName, postsName]);
+  });
 
   it('writes processed CSVs that round-trip the totals', () => {
     const d = Papa.parse<Record<string, string>>(dailyCsv(report), { header: true }).data;
