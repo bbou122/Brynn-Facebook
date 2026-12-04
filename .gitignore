@@ -1,0 +1,6 @@
+node_modules
+dist
+# Your real exports stay local: they are used by the tests but never committed.
+sample-data
+*.local
+tsconfig.tsbuildinfo
