@@ -5,19 +5,23 @@ import UploadPanel from './components/UploadPanel';
 import ReportPage from './components/ReportPage';
 import HistoryPage from './components/HistoryPage';
 import ResearchPage from './components/ResearchPage';
+import InstagramPage from './components/instagram/InstagramPage';
+import { IgGlyph } from './components/instagram/IgUpload';
 import StorageNotice from './components/StorageNotice';
 
 export type Route =
   | { name: 'home' }
   | { name: 'report'; id: number }
   | { name: 'history' }
-  | { name: 'research' };
+  | { name: 'research' }
+  | { name: 'instagram' };
 
 function parseHash(): Route {
   const parts = window.location.hash.replace(/^#\/?/, '').split('?')[0].split('/');
   if (parts[0] === 'report' && parts[1]) return { name: 'report', id: Number(parts[1]) };
   if (parts[0] === 'history') return { name: 'history' };
   if (parts[0] === 'research') return { name: 'research' };
+  if (parts[0] === 'instagram') return { name: 'instagram' };
   return { name: 'home' };
 }
 
@@ -35,10 +39,12 @@ export default function App() {
     return () => window.removeEventListener('hashchange', on);
   }, []);
   const count = useLiveQuery(() => db.uploads.count(), [], 0);
+  const igCount = useLiveQuery(() => db.igFiles.count(), [], 0);
 
   const nav = [
     { label: 'Upload', active: route.name === 'home', to: { name: 'home' } as Route },
     { label: `Reports${count ? ` (${count})` : ''}`, active: route.name === 'history' || route.name === 'report', to: { name: 'history' } as Route },
+    { label: 'Instagram', active: route.name === 'instagram', to: { name: 'instagram' } as Route },
     { label: 'Research', active: route.name === 'research', to: { name: 'research' } as Route },
   ];
 
@@ -68,15 +74,25 @@ export default function App() {
             <div className="text-center">
               <img src={LOGO} alt="Jessie's HuckABucks" className="mx-auto h-24 w-auto sm:h-28" />
               <h1 className="mt-4 text-3xl font-bold tracking-tight text-brand-600">Marketing Dashboard</h1>
-              <p className="mt-2 text-slate-500">Upload the two Facebook exports from Meta Business Suite. Everything is analyzed in your browser; files are never uploaded anywhere.</p>
+              <p className="mt-2 text-slate-500">Upload the two Facebook exports from Meta Business Suite, or open the Instagram dashboard below. Everything is analyzed in your browser; files are never uploaded anywhere.</p>
             </div>
             <UploadPanel onDone={(id) => go({ name: 'report', id })} />
+            <button onClick={() => go({ name: 'instagram' })}
+              className="flex w-full items-center gap-4 rounded-2xl border border-blush-200 bg-gradient-to-r from-white to-blush-100 p-5 text-left shadow-sm transition hover:border-hot/50 hover:shadow">
+              <IgGlyph className="h-12 w-12 shrink-0" />
+              <div className="flex-1">
+                <div className="font-semibold text-brand-600">Instagram dashboard</div>
+                <div className="text-sm text-slate-500">{igCount ? `${igCount} Instagram files loaded. Open the dashboard or add a new export.` : 'Drop your Instagram CSV exports (Views, Viewers, Follows…) to build the Instagram report.'}</div>
+              </div>
+              <span className="text-xl text-hot">→</span>
+            </button>
             <StorageNotice />
           </div>
         )}
         {route.name === 'report' && <ReportPage key={route.id} id={route.id} />}
         {route.name === 'history' && <HistoryPage />}
         {route.name === 'research' && <ResearchPage />}
+        {route.name === 'instagram' && <InstagramPage />}
       </main>
       <footer className="no-print py-8 text-center text-xs text-slate-400">
         Runs entirely in your browser. Data is stored locally in this browser.

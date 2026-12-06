@@ -47,11 +47,23 @@ export interface Spike {
 export const SPIKE_RULE =
   'A spike is a day at least 3× the median of the 7 days on either side and above the typical day for the whole upload (with a small minimum). Back-to-back spike days are grouped. Posts listed were published from 3 days before the spike through its last day. That shows timing only: lifetime post totals cannot prove which post caused a spike (a Daily • Post export would).';
 
-/** Find spikes in one daily metric using a centered rolling median, over the whole series. */
-export function detectSpikes(daily: DailyRow[], posts: Post[], metric: SpikeMetric): Spike[] {
-  const min = SPIKE_METRICS.find((m) => m.key === metric)!.min;
-  const series = daily.filter((d) => d[metric] != null);
-  const values = series.map((d) => d[metric]!);
+export interface SeriesSpike {
+  start: string;
+  end: string;
+  peakDate: string;
+  peakValue: number;
+  baseline: number;
+  ratio: number;
+}
+
+/**
+ * Spikes in any daily series using a centered rolling median (7 days each side).
+ * A day counts when it is at least 3x the local median and at least max(min, the series' typical day).
+ * Back-to-back spike days are grouped. Days with no data (null) are skipped.
+ */
+export function findSpikes(points: { date: string; value: number | null }[], min: number): SeriesSpike[] {
+  const series = points.filter((d): d is { date: string; value: number } => d.value != null);
+  const values = series.map((d) => d.value);
   const typical = median(values);
   const flagged: { i: number; base: number }[] = [];
   for (let i = 0; i < series.length; i++) {
@@ -69,24 +81,33 @@ export function detectSpikes(daily: DailyRow[], posts: Post[], metric: SpikeMetr
     if (last && series[f.i].date === addDays(series[last.i].date, 1)) g.push(f);
     else groups.push([f]);
   }
-  const own = posts.filter((p) => p.isOwn);
   return groups.map((g) => {
-    const start = series[g[0].i].date;
-    const end = series[g[g.length - 1].i].date;
     const peak = g.reduce((a, b) => (values[b.i] > values[a.i] ? b : a));
-    const from = addDays(start, -3);
-    const drivers = own
-      .filter((p) => p.publishDate >= from && p.publishDate <= end)
-      .sort((a, b) => (b.views ?? 0) - (a.views ?? 0));
     return {
-      metric,
-      start,
-      end,
+      start: series[g[0].i].date,
+      end: series[g[g.length - 1].i].date,
       peakDate: series[peak.i].date,
       peakValue: values[peak.i],
       baseline: peak.base,
       ratio: values[peak.i] / Math.max(peak.base, 1),
-      postIds: drivers.slice(0, 4).map((p) => p.id),
     };
   });
+}
+
+/** Posts of yours published from 3 days before a window through its last day, most viewed first. */
+export function postsAround(posts: Post[], start: string, end: string): Post[] {
+  const from = addDays(start, -3);
+  return posts
+    .filter((p) => p.isOwn && p.publishDate >= from && p.publishDate <= end)
+    .sort((a, b) => (b.views ?? 0) - (a.views ?? 0));
+}
+
+/** Find spikes in one daily Page metric and the posts published just before each. */
+export function detectSpikes(daily: DailyRow[], posts: Post[], metric: SpikeMetric): Spike[] {
+  const min = SPIKE_METRICS.find((m) => m.key === metric)!.min;
+  return findSpikes(daily.map((d) => ({ date: d.date, value: d[metric] })), min).map((s) => ({
+    metric,
+    ...s,
+    postIds: postsAround(posts, s.start, s.end).slice(0, 4).map((p) => p.id),
+  }));
 }
