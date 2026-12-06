@@ -1,12 +1,15 @@
 import Dexie, { type Table } from 'dexie';
-import type { Upload } from './types';
+import type { PostMeta, ResearchEntry, Upload } from './types';
 import { REPORT_VERSION, buildReport } from './report';
 
 class AnalyticsDb extends Dexie {
   uploads!: Table<Upload, number>;
+  postMeta!: Table<PostMeta, string>;
+  research!: Table<ResearchEntry, number>;
   constructor() {
     super('fb-page-analytics');
     this.version(1).stores({ uploads: '++id, createdAt' });
+    this.version(2).stores({ uploads: '++id, createdAt', postMeta: 'postId', research: '++id, date' });
   }
 }
 
@@ -30,16 +33,22 @@ export async function deleteUpload(id: number) {
   await db.uploads.delete(id);
 }
 
+/** Merge a change into a post's hand-entered details (category, paid status, preview image). */
+export async function updatePostMeta(postId: string, change: Partial<Omit<PostMeta, 'postId'>>) {
+  const cur = (await db.postMeta.get(postId)) ?? { postId };
+  await db.postMeta.put({ ...cur, ...change, postId });
+}
+
 const BACKUP_KIND = 'fb-page-analytics-backup';
 
 export async function exportBackup(): Promise<string> {
-  const uploads = await db.uploads.toArray();
-  return JSON.stringify({ kind: BACKUP_KIND, version: 1, exportedAt: new Date().toISOString(), uploads });
+  const [uploads, postMeta, research] = await Promise.all([db.uploads.toArray(), db.postMeta.toArray(), db.research.toArray()]);
+  return JSON.stringify({ kind: BACKUP_KIND, version: 2, exportedAt: new Date().toISOString(), uploads, postMeta, research });
 }
 
-/** Import a backup. Uploads already present (same files and upload time) are skipped. */
+/** Import a backup. Uploads already present (same files and upload time) are skipped; post details and research are merged. */
 export async function importBackup(json: string): Promise<{ added: number; skipped: number }> {
-  let data: { kind?: string; uploads?: Upload[] };
+  let data: { kind?: string; uploads?: Upload[]; postMeta?: PostMeta[]; research?: ResearchEntry[] };
   try {
     data = JSON.parse(json);
   } catch {
@@ -58,6 +67,14 @@ export async function importBackup(json: string): Promise<{ added: number; skipp
     const report = buildReport(u.rawDaily, u.rawPosts, [u.fileNames.daily, u.fileNames.posts]);
     await db.uploads.add({ createdAt: u.createdAt, fileNames: u.fileNames, rawDaily: u.rawDaily, rawPosts: u.rawPosts, report });
     added++;
+  }
+  if (Array.isArray(data.postMeta)) await db.postMeta.bulkPut(data.postMeta.filter((m) => m?.postId));
+  if (Array.isArray(data.research)) {
+    const sig = (r: ResearchEntry) => `${r.date}|${r.source}|${r.idea}`;
+    const haveR = new Set((await db.research.toArray()).map(sig));
+    for (const r of data.research) {
+      if (!haveR.has(sig(r))) { const { id: _id, ...rest } = r; void _id; await db.research.add(rest as ResearchEntry); }
+    }
   }
   return { added, skipped };
 }

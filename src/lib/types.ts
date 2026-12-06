@@ -12,7 +12,6 @@ export interface DailyRow {
   shares: number | null;
   comments: number | null;
   netFollows: number | null;
-  earnings: number | null;
 }
 
 /** One post with lifetime totals (File B). */
@@ -28,7 +27,6 @@ export interface Post {
   durationSec: number | null;
   avgSecondsViewed: number | null;
   secondsViewed: number | null;
-  distribution: number | null;
   impressions: number | null;
   views: number | null;
   viewers: number | null;
@@ -38,10 +36,13 @@ export interface Post {
   shares: number | null;
   saves: number | null;
   netFollows: number | null;
+  /** Approximate earnings in USD (falls back to Content monetization). */
   earnings: number | null;
   /** false = a post by another Page that tagged you. Excluded from totals by default. */
   isOwn: boolean;
   engagementRate: number | null;
+  /** Average seconds viewed ÷ length. Can exceed 1 with replays; not a completion rate. */
+  pctWatched: number | null;
 }
 
 export type PeriodSource = 'filename' | 'data';
@@ -53,117 +54,15 @@ export interface Period {
   source: PeriodSource;
 }
 
-export interface Totals {
-  impressions: number;
-  views: number;
-  viewers: number;
-  interactions: number;
-  reactions: number;
-  shares: number;
-  comments: number;
-  netFollows: number;
-  earnings: number;
-  engagementRate: number | null;
-}
-
-export interface WeeklyRow extends Omit<DailyRow, 'date'> {
-  weekStart: string;
-  daysWithData: number;
-  partial: boolean;
-}
-
-export interface TrendEvent {
-  kind: 'spike' | 'dip';
-  metric: 'views';
-  start: string;
-  end: string;
-  peakDate: string;
-  peakValue: number;
-  baseline: number;
-  ratio: number;
-  /** Own posts published from 3 days before the event start through its end, by views. */
-  postIds: string[];
-  note: string;
-}
-
-export interface TypeStat {
-  type: string;
-  count: number;
-  views: number;
-  impressions: number;
-  interactions: number;
-  netFollows: number;
-  earnings: number;
-  avgViews: number;
-  medianViews: number;
-  engagementRate: number | null;
-  shareOfPosts: number;
-  shareOfViews: number;
-}
-
-export interface SlotStat {
-  key: number; // 0-6 (Sun-Sat) or 0-23
-  label: string;
-  count: number;
-  avgViews: number;
-  medianViews: number;
-  engagementRate: number | null;
-}
-
-export interface DurationBucket {
-  label: string;
-  count: number;
-  avgDuration: number;
-  avgWatch: number;
-  avgPctWatched: number;
-  avgViews: number;
-}
-
-export interface Outlier {
-  postId: string;
-  views: number;
-  timesMedian: number;
-  shareOfViews: number;
-}
-
-export interface Insights {
-  byType: TypeStat[];
-  byWeekday: SlotStat[];
-  byHour: SlotStat[];
-  durationBuckets: DurationBucket[];
-  durationWatchCorrelation: number | null;
-  videoCount: number;
-  outliers: Outlier[];
-  topPostShareOfViews: number | null;
-  medianPostViews: number;
-}
-
-export interface SummaryNote {
-  text: string;
-  rule: string;
-}
-
-export interface Summary {
-  worked: SummaryNote[];
-  didnt: SummaryNote[];
-  tryNext: SummaryNote[];
-}
-
+/** The saved, period-independent result of parsing one upload. Views are computed from it on demand. */
 export interface Report {
   version: number;
   pageName: string;
   period: Period;
-  totals: Totals;
-  perDay: Totals;
   daily: DailyRow[];
   missingDays: string[];
-  weekly: WeeklyRow[];
   posts: Post[];
-  ownPostTotals: Totals & { count: number };
   taggedPostCount: number;
-  events: TrendEvent[];
-  insights: Insights;
-  summary: Summary;
   warnings: string[];
 }
 
@@ -174,4 +73,29 @@ export interface Upload {
   rawDaily: RawRow[];
   rawPosts: RawRow[];
   report: Report;
+}
+
+export type PaidStatus = 'paid' | 'organic' | 'unknown';
+
+/** What the user adds to a post by hand. Keyed by Post ID so it carries over between uploads. */
+export interface PostMeta {
+  postId: string;
+  category?: string;
+  paid?: PaidStatus;
+  /** An image URL or a data: URL of a screenshot the user added. */
+  image?: string;
+}
+
+export interface ResearchEntry {
+  id?: number;
+  date: string;
+  area: string;
+  sourceType: 'Official announcement' | 'Creator observation';
+  source: string;
+  link: string;
+  working: string;
+  relevance: string;
+  idea: string;
+  format: string;
+  priority: 'High' | 'Medium' | 'Low';
 }

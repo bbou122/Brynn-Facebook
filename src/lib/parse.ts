@@ -7,13 +7,13 @@ export type FileKind = 'daily' | 'posts';
 export const REQUIRED_COLUMNS: Record<FileKind, string[]> = {
   daily: [
     'Date', 'Impressions', 'Interactions', 'Net follows', 'Reactions', 'Shares',
-    'Comments and replies', 'Viewers', 'Views', 'Approximate earnings (USD)',
+    'Comments and replies', 'Viewers', 'Views',
   ],
   posts: [
     'Post ID', 'Page ID', 'Page name', 'Title', 'Duration (sec)', 'Publish time', 'Permalink',
-    'Post type', 'Average Seconds viewed', 'Comments', 'Distribution', 'Impressions',
-    'Interactions', 'Net follows', 'Reactions', 'Saves', 'Shares', 'Seconds viewed',
-    'Viewers', 'Views', 'Approximate earnings (USD)',
+    'Post type', 'Average Seconds viewed', 'Comments', 'Impressions',
+    'Interactions', 'Net follows', 'Reactions', 'Shares', 'Seconds viewed',
+    'Viewers', 'Views',
   ],
 };
 
@@ -87,13 +87,6 @@ export function num(v: string | undefined): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-/** "+0.6x" -> 0.6, "-1.4x" -> -1.4, "0x" -> 0, "--" -> null */
-export function parseDistribution(v: string | undefined): number | null {
-  if (v == null) return null;
-  const s = v.trim().replace(/x$/i, '');
-  return num(s);
-}
-
 /** MM/DD/YYYY -> YYYY-MM-DD */
 export function parseUsDate(v: string): string | null {
   const m = v?.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
@@ -107,11 +100,6 @@ export function parseUsDateTime(v: string): string | null {
   if (!d) return null;
   const t = v.trim().match(/\s(\d{1,2}):(\d{2})/);
   return `${d}T${t ? `${t[1].padStart(2, '0')}:${t[2]}` : '00:00'}`;
-}
-
-/** Earnings and Content monetization repeat the same value: take earnings, fall back to monetization. */
-function earningsOf(r: RawRow): number | null {
-  return num(r['Approximate earnings (USD)']) ?? num(r['Content monetization (USD)']);
 }
 
 /** Daily rows sorted by date, deduped by date (the later row in the file wins). */
@@ -133,11 +121,15 @@ export function toDailyRows(rows: RawRow[]): { daily: DailyRow[]; duplicates: nu
       shares: num(r['Shares']),
       comments: num(r['Comments and replies']),
       netFollows: num(r['Net follows']),
-      earnings: earningsOf(r),
     });
   }
   const daily = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
   return { daily, duplicates, badDates };
+}
+
+/** Earnings and Content monetization repeat the same value: take earnings, fall back to monetization. */
+function earningsOf(r: RawRow): number | null {
+  return num(r['Approximate earnings (USD)']) ?? num(r['Content monetization (USD)']);
 }
 
 const VIDEO_TYPES = new Set(['reel', 'video', 'live']);
@@ -167,6 +159,8 @@ export function toPosts(rows: RawRow[], ownPageName: string): { posts: Post[]; d
     const duration = num(r['Duration (sec)']);
     const impressions = num(r['Impressions']);
     const interactions = num(r['Interactions']);
+    const avgSecondsViewed = num(r['Average Seconds viewed']);
+    const durationSec = duration && duration > 0 && VIDEO_TYPES.has(type.toLowerCase()) ? duration : null;
     const post: Post = {
       id,
       pageId: r['Page ID'],
@@ -177,10 +171,9 @@ export function toPosts(rows: RawRow[], ownPageName: string): { posts: Post[]; d
       publishDate: publishTime.slice(0, 10),
       permalink: r['Permalink'] ?? '',
       // Photos and text posts export a duration of 0, which means "not a video".
-      durationSec: duration && duration > 0 && VIDEO_TYPES.has(type.toLowerCase()) ? duration : null,
-      avgSecondsViewed: num(r['Average Seconds viewed']),
+      durationSec,
+      avgSecondsViewed,
       secondsViewed: num(r['Seconds viewed']),
-      distribution: parseDistribution(r['Distribution']),
       impressions,
       views: num(r['Views']),
       viewers: num(r['Viewers']),
@@ -193,6 +186,7 @@ export function toPosts(rows: RawRow[], ownPageName: string): { posts: Post[]; d
       earnings: earningsOf(r),
       isOwn: ownIds.has(r['Page ID']),
       engagementRate: impressions && interactions != null ? interactions / impressions : null,
+      pctWatched: durationSec && avgSecondsViewed != null ? avgSecondsViewed / durationSec : null,
     };
     const prev = byId.get(id);
     if (prev) {
@@ -240,6 +234,3 @@ export function findMissingDays(daily: DailyRow[], period: Period): string[] {
   return out;
 }
 
-export function readFileText(file: File): Promise<string> {
-  return file.text();
-}

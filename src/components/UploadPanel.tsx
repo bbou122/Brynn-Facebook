@@ -99,7 +99,7 @@ function Slot({ letter, kind, picked, onFiles, onClear }: {
       onDrop={drop}
       onClick={() => !picked && input.current?.click()}
       className={`relative flex min-h-40 flex-col justify-between rounded-xl border-2 border-dashed p-4 transition ${
-        picked ? 'border-emerald-300 bg-emerald-50/50' : over ? 'border-indigo-400 bg-indigo-50' : 'cursor-pointer border-slate-300 hover:border-indigo-300 hover:bg-slate-50'}`}
+        picked ? 'border-emerald-300 bg-emerald-50/50' : over ? 'border-brand-400 bg-brand-50' : 'cursor-pointer border-slate-300 hover:border-brand-300 hover:bg-slate-50'}`}
     >
       <div>
         <div className="flex items-center gap-2">
@@ -116,7 +116,7 @@ function Slot({ letter, kind, picked, onFiles, onClear }: {
             <button className="ml-auto text-xs font-medium text-slate-500 hover:text-rose-600" onClick={(e) => { e.stopPropagation(); onClear(); }}>Remove</button>
           </>
         ) : (
-          <span className="text-xs font-medium text-indigo-600">Drop CSV here or click to browse</span>
+          <span className="text-xs font-medium text-brand-600">Drop CSV here or click to browse</span>
         )}
       </div>
       <input ref={input} type="file" accept=".csv,text/csv" multiple className="hidden"

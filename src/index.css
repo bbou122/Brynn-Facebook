@@ -1,7 +1,24 @@
 @import "tailwindcss";
 
+/* Colors sampled from the Jessie's HuckABucks logo. Red and green are kept for ups and downs only. */
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --color-brand-50: #f4f1fa;
+  --color-brand-100: #e6e0f3;
+  --color-brand-200: #cfc3e8;
+  --color-brand-300: #b3a2d9;
+  --color-brand-400: #8e78c2;
+  --color-brand-500: #7461b0;
+  --color-brand-600: #624da2;
+  --color-brand-700: #4f3d85;
+  --color-brand-800: #3e2f69;
+  --color-blush-50: #fdf6fa;
+  --color-blush-100: #fce7f3;
+  --color-blush-200: #f9cfe6;
+  --color-hot: #ea088d;
+  --color-teal: #33c1ca;
+  --color-lime: #61bb46;
+  --color-sun: #f9eb11;
 }
 
 html { scroll-behavior: smooth; scroll-padding-top: 7rem; }
@@ -10,7 +27,5 @@ html { scroll-behavior: smooth; scroll-padding-top: 7rem; }
   @page { margin: 12mm; }
   html, body { background: white !important; }
   .no-print { display: none !important; }
-  .print-break { break-before: page; }
   .card { box-shadow: none !important; break-inside: avoid; }
-  .recharts-wrapper { break-inside: avoid; }
 }

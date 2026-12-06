@@ -1,17 +1,17 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
-export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`card rounded-2xl border border-slate-200 bg-white p-5 shadow-sm ${className}`}>{children}</div>;
+export function Card({ children, className = '', style }: { children: ReactNode; className?: string; style?: CSSProperties }) {
+  return <div style={style} className={`card rounded-2xl border border-blush-200/70 bg-white p-5 shadow-sm ${className}`}>{children}</div>;
 }
 
 export function Section({ id, title, subtitle, actions, children, className = '' }: {
-  id?: string; title: string; subtitle?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string;
+  id?: string; title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string;
 }) {
   return (
     <section id={id} className={`space-y-4 ${className}`}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
+          <h2 className="text-xl font-bold text-brand-600">{title}</h2>
           {subtitle && <p className="mt-0.5 text-sm text-slate-500">{subtitle}</p>}
         </div>
         {actions && <div className="no-print flex flex-wrap gap-2">{actions}</div>}
@@ -25,7 +25,7 @@ export function Button({ children, onClick, variant = 'secondary', disabled, tit
   children: ReactNode; onClick?: () => void; variant?: 'primary' | 'secondary' | 'ghost' | 'danger'; disabled?: boolean; title?: string; type?: 'button' | 'submit';
 }) {
   const styles = {
-    primary: 'bg-indigo-600 text-white hover:bg-indigo-500 shadow-sm disabled:bg-indigo-300',
+    primary: 'bg-brand-600 text-white hover:bg-brand-500 shadow-sm disabled:bg-brand-300',
     secondary: 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 shadow-sm disabled:text-slate-400',
     ghost: 'text-slate-600 hover:bg-slate-100',
     danger: 'text-rose-600 hover:bg-rose-50',
@@ -41,7 +41,7 @@ export function Button({ children, onClick, variant = 'secondary', disabled, tit
 export function Badge({ children, tone = 'slate' }: { children: ReactNode; tone?: 'slate' | 'indigo' | 'amber' | 'emerald' | 'rose' }) {
   const t = {
     slate: 'bg-slate-100 text-slate-700',
-    indigo: 'bg-indigo-50 text-indigo-700',
+    indigo: 'bg-brand-50 text-brand-700',
     amber: 'bg-amber-50 text-amber-800',
     emerald: 'bg-emerald-50 text-emerald-700',
     rose: 'bg-rose-50 text-rose-700',
@@ -50,7 +50,7 @@ export function Badge({ children, tone = 'slate' }: { children: ReactNode; tone?
 }
 
 export function Delta({ value, kind = 'pct', invert = false }: { value: number | null; kind?: 'pct' | 'pts'; invert?: boolean }) {
-  if (value == null || !Number.isFinite(value)) return <span className="text-xs text-slate-400">n/a</span>;
+  if (value == null || !Number.isFinite(value)) return <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-slate-500">N/A</span>;
   const up = value > 0;
   const flat = Math.abs(value) < 0.0005;
   const good = invert ? !up : up;
@@ -81,13 +81,21 @@ export function Tabs<T extends string>({ value, options, onChange }: { value: T;
 }
 
 export const COLORS = {
-  primary: '#4f46e5',
-  secondary: '#0ea5e9',
-  tertiary: '#f59e0b',
-  positive: '#10b981',
-  negative: '#f43f5e',
-  muted: '#94a3b8',
-  grid: '#e2e8f0',
+  primary: '#624DA2',
+  pink: '#EA088D',
+  teal: '#33C1CA',
+  lime: '#61BB46',
+  sun: '#F5D000',
+  chartBg: '#FCE7F3',
+  grid: '#f3d3e5',
+  muted: '#cbd5e1',
 };
 
-export const SERIES = ['#4f46e5', '#0ea5e9', '#f59e0b', '#10b981', '#ec4899', '#64748b'];
+/** Light-pink panel behind charts, per the brand brief. */
+export function ChartPanel({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return <div className={`rounded-xl bg-blush-100/70 p-3 ${className}`}>{children}</div>;
+}
+
+export function NA({ note }: { note?: string }) {
+  return <span className="text-slate-400" title={note}>N/A</span>;
+}
